@@ -1,0 +1,641 @@
+/*
+Theme Name: Moto-Velo Sfera
+Theme URI: https://example.com/mvs-theme
+Author: Moto-Velo Sfera
+Author URI: https://example.com
+Description: Блочная тема для сайта «Мото-Вело Сфера». Hybrid: Gutenberg + собственный код.
+Version: 1.0.0
+Requires at least: 6.0
+Requires PHP: 8.3
+License: GNU General Public License v2 or later
+License URI: http://www.gnu.org/licenses/gpl-2.0.html
+Text Domain: mvs-theme
+Tags: block-styles, full-site-editing, wide-blocks, custom-logo, custom-background
+*/
+
+/* ============================================
+   Мото-Вело Сфера — дизайн-токены
+   Цвета: чёрный (тёмные секции), белый (шапка/карточки),
+   светло-серый (фон каталога), зелёный (акцент)
+   Шрифт: Manrope (fallback системный)
+   ============================================ */
+
+
+
+/* --- Локальный шрифт Manrope --- */
+@font-face {
+  font-family: "Manrope";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./assets/fonts/Manrope-Regular.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Manrope";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("./assets/fonts/Manrope-Bold.ttf") format("truetype");
+}
+:root {
+  --mvs-black: #0a0a0a;
+  --mvs-white: #ffffff;
+  --mvs-gray: #f2f2f2;
+  --mvs-gray-dark: #e0e0e0;
+  --mvs-green: #22c55e;
+  --mvs-green-dark: #16a34a;
+  --mvs-text: #1a1a1a;
+  --mvs-text-muted: #6b7280;
+  --mvs-border: #e5e7eb;
+
+  --mvs-font-sans: "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --mvs-radius: 12px;
+  --mvs-radius-sm: 8px;
+  --mvs-shadow: 0 4px 24px rgba(0,0,0,0.08);
+  --mvs-container: 1200px;
+  --mvs-gap: 24px;
+}
+
+* { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: var(--mvs-font-sans);
+  color: var(--mvs-text);
+  background: var(--mvs-white);
+  margin: 0;
+  line-height: 1.6;
+}
+
+a { color: inherit; text-decoration: none; }
+img { max-width: 100%; height: auto; display: block; }
+
+.container {
+  width: 100%;
+  max-width: var(--mvs-container);
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+/* --- Шапка (светлая) --- */
+.mvs-header {
+  background: var(--mvs-white);
+  border-bottom: 1px solid var(--mvs-border);
+  padding: 16px 0;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+.mvs-header__inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+.mvs-logo { font-weight: 800; font-size: 20px; color: var(--mvs-black); }
+.mvs-logo span { color: var(--mvs-green); }
+.mvs-nav { display: flex; gap: 24px; }
+.mvs-nav a { font-weight: 600; color: var(--mvs-text); }
+.mvs-nav a:hover { color: var(--mvs-green-dark); }
+.mvs-header__phone { font-weight: 700; color: var(--mvs-green-dark); }
+
+/* --- Главный экран (чёрный) --- */
+.mvs-hero {
+  background: var(--mvs-black);
+  color: var(--mvs-white);
+  padding: 80px 0;
+}
+.mvs-hero__title {
+  font-size: clamp(2rem, 5vw, 3.5rem);
+  font-weight: 800;
+  line-height: 1.1;
+  margin: 0 0 16px;
+}
+.mvs-hero__title .mvs-accent { color: var(--mvs-green); }
+.mvs-hero__desc { font-size: 1.1rem; color: #d1d5db; max-width: 600px; margin: 0 0 32px; }
+
+/* --- Подбор техники --- */
+.mvs-selector {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 16px;
+  max-width: 800px;
+}
+.mvs-selector label { display: block; font-weight: 600; margin-bottom: 8px; font-size: 0.9rem; }
+.mvs-selector select, .mvs-selector input {
+  width: 100%;
+  padding: 12px 16px;
+  border: 1px solid var(--mvs-border);
+  border-radius: var(--mvs-radius-sm);
+  font-size: 1rem;
+  background: var(--mvs-white);
+  color: var(--mvs-text);
+}
+
+/* --- Кнопки --- */
+.mvs-btn {
+  display: inline-block;
+  padding: 14px 28px;
+  border-radius: var(--mvs-radius-sm);
+  font-weight: 700;
+  border: none;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.1s;
+}
+.mvs-btn--primary { background: var(--mvs-green); color: var(--mvs-white); }
+.mvs-btn--primary:hover { background: var(--mvs-green-dark); }
+.mvs-btn--ghost { background: transparent; color: var(--mvs-white); border: 2px solid var(--mvs-green); }
+.mvs-btn--ghost:hover { background: rgba(34,197,94,0.15); }
+
+/* --- Категории --- */
+.mvs-categories {
+  background: var(--mvs-gray);
+  padding: 64px 0;
+}
+.mvs-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--mvs-gap);
+}
+.mvs-card {
+  background: var(--mvs-white);
+  border-radius: var(--mvs-radius);
+  overflow: hidden;
+  box-shadow: var(--mvs-shadow);
+  transition: transform 0.2s;
+}
+.mvs-card:hover { transform: translateY(-4px); }
+.mvs-card__img { aspect-ratio: 4/3; background: var(--mvs-gray-dark); }
+.mvs-card__body { padding: 16px; }
+.mvs-card__title { font-weight: 700; margin: 0 0 4px; font-size: 1.1rem; }
+.mvs-card__meta { color: var(--mvs-text-muted); font-size: 0.9rem; }
+
+/* --- Товары --- */
+.mvs-products { padding: 64px 0; }
+.mvs-product__price { color: var(--mvs-green-dark); font-weight: 700; font-size: 1.2rem; }
+.mvs-product__badge {
+  display: inline-block;
+  background: var(--mvs-green);
+  color: var(--mvs-white);
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 4px;
+  margin-bottom: 8px;
+}
+
+/* --- Контакты --- */
+.mvs-contacts {
+  background: var(--mvs-white);
+  padding: 64px 0;
+}
+.mvs-contacts__grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 48px;
+}
+.mvs-contacts__map {
+  background: var(--mvs-gray);
+  border-radius: var(--mvs-radius);
+  min-height: 300px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--mvs-text-muted);
+}
+
+/* --- Подвал (тёмный) --- */
+.mvs-footer {
+  background: var(--mvs-black);
+  color: #d1d5db;
+  padding: 48px 0 24px;
+  border-top: 3px solid var(--mvs-green);
+}
+.mvs-footer__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 32px;
+  margin-bottom: 32px;
+}
+.mvs-footer h3 { color: var(--mvs-white); margin: 0 0 16px; font-size: 1.1rem; }
+.mvs-footer a:hover { color: var(--mvs-green); }
+
+/* --- Адаптивность --- */
+@media (max-width: 1024px) {
+  .mvs-grid { grid-template-columns: repeat(3, 1fr); }
+}
+@media (max-width: 768px) {
+  .mvs-grid { grid-template-columns: repeat(2, 1fr); }
+  .mvs-contacts__grid { grid-template-columns: 1fr; }
+  .mvs-nav { display: none; }
+}
+@media (max-width: 480px) {
+  .mvs-grid { grid-template-columns: 1fr; }
+}
+
+/* --- Страница товара (WooCommerce) --- */
+.mvs-single-product {
+  padding: 48px 0;
+}
+
+.mvs-single-product__grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 48px;
+  margin-bottom: 48px;
+}
+
+.mvs-single-product__gallery-wrap {
+  display: flex;
+}
+
+.mvs-single-product__gallery {
+  background: var(--mvs-gray);
+  border-radius: var(--mvs-radius);
+  aspect-ratio: 4/3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: var(--mvs-text-muted);
+  width: 100%;
+}
+
+.mvs-single-product__gallery img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: var(--mvs-radius);
+}
+
+.mvs-single-product__gallery-placeholder {
+  font-size: 0.9rem;
+  text-align: center;
+  padding: 24px;
+}
+
+.mvs-single-product__title {
+  margin-top: 0;
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
+  font-weight: 700;
+}
+
+.mvs-single-product__price {
+  font-size: 1.5rem;
+  margin: 16px 0;
+  color: var(--mvs-green-dark);
+  font-weight: 700;
+}
+
+.mvs-single-product__status {
+  color: var(--mvs-text-muted);
+  margin: 0 0 24px;
+}
+
+.mvs-single-product__attrs-wrap {
+  margin: 24px 0;
+}
+
+.mvs-single-product__attrs {
+  list-style: none;
+  padding: 0;
+  border: 1px solid var(--mvs-border);
+  border-radius: var(--mvs-radius);
+}
+
+.mvs-single-product__attr {
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--mvs-border);
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 0.95rem;
+}
+
+.mvs-single-product__attr:last-child {
+  border-bottom: none;
+}
+
+.mvs-single-product__attr strong {
+  color: var(--mvs-text);
+}
+
+.mvs-single-product__btn {
+  margin-top: 16px;
+}
+
+.mvs-single-product__description-wrap {
+  margin-bottom: 48px;
+}
+
+.mvs-single-product__breadcrumbs {
+  margin-bottom: 24px;
+  font-size: 0.875rem;
+  color: var(--mvs-text-muted);
+}
+
+.mvs-single-product__breadcrumbs ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.mvs-single-product__breadcrumbs li {
+  display: inline;
+}
+
+.mvs-single-product__breadcrumbs li a {
+  color: var(--mvs-green-dark);
+  text-decoration: underline;
+}
+
+/* Адаптивность карточки товара */
+@media (max-width: 768px) {
+  .mvs-single-product__grid {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+  .mvs-single-product__gallery {
+    aspect-ratio: auto;
+    min-height: 320px;
+  }
+}
+
+/* --- Хлебные крошки --- */
+.mvs-breadcrumbs {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 24px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 0.875rem;
+  color: var(--mvs-text-muted, #6b7280);
+}
+
+.mvs-breadcrumbs li {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.mvs-breadcrumbs li + li::before {
+  content: "›";
+  margin: 0 4px 0 0;
+  color: var(--mvs-text-muted, #6b7280);
+}
+
+.mvs-breadcrumbs li a {
+  color: var(--mvs-green-dark, #16a34a);
+  text-decoration: none;
+}
+
+.mvs-breadcrumbs li a:hover {
+  text-decoration: underline;
+}
+
+.mvs-breadcrumbs li:last-child {
+  color: var(--mvs-text, #111);
+  font-weight: 500;
+}
+
+/* --- Мобильное меню --- */
+.mvs-menu-toggle {
+  display: none;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 8px;
+  z-index: 101;
+}
+.mvs-menu-toggle__line {
+  display: block;
+  width: 24px;
+  height: 2px;
+  background: var(--mvs-black);
+  margin: 4px 0;
+  border-radius: 2px;
+}
+.mvs-nav-mobile {
+  position: fixed;
+  top: 0;
+  right: -100%;
+  width: 100%;
+  max-width: 280px;
+  height: 100vh;
+  background: var(--mvs-white);
+  border-left: 1px solid var(--mvs-border);
+  padding: 60px 24px 32px;
+  transition: right 0.3s ease;
+  z-index: 102;
+  overflow-y: auto;
+}
+.mvs-nav-mobile.open {
+  right: 0;
+}
+.mvs-nav-mobile__list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.mvs-nav-mobile__list a {
+  display: block;
+  padding: 12px 16px;
+  font-weight: 600;
+  color: var(--mvs-text);
+  text-decoration: none;
+  border-radius: var(--mvs-radius-sm);
+}
+.mvs-nav-mobile__list a:hover {
+  background: var(--mvs-gray);
+  color: var(--mvs-green-dark);
+}
+
+@media (max-width: 768px) {
+  .mvs-nav { display: none; }
+  .mvs-menu-toggle { display: block; }
+}
+
+@media (min-width: 769px) {
+  .mvs-nav-mobile { display: none; }
+}
+
+/* --- Галерея товара (WooCommerce) --- */
+.mvs-single-product__gallery {
+  position: relative;
+}
+.mvs-single-product__gallery__main {
+  background: var(--mvs-gray);
+  border-radius: var(--mvs-radius);
+  aspect-ratio: 4/3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 16px;
+  overflow: hidden;
+}
+.mvs-product-gallery__image {
+  width: 100%;
+  height: 100%;
+}
+.mvs-product-gallery__image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: var(--mvs-radius);
+  transition: transform 0.2s ease;
+}
+.mvs-product-gallery__zoom {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: zoom-in;
+}
+.mvs-product-gallery__zoom::after {
+  content: "+";
+  position: absolute;
+  bottom: 8px;
+  right: 8px;
+  width: 24px;
+  height: 24px;
+  background: rgba(0,0,0,0.4);
+  color: #fff;
+  border-radius: 50%;
+  font-size: 14px;
+  line-height: 24px;
+  text-align: center;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.mvs-product-gallery__zoom:hover::after {
+  opacity: 1;
+}
+
+/* Миниатюры */
+.mvs-single-product__gallery__thumbnails {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  max-height: 120px;
+  overflow-y: auto;
+}
+.mvs-single-product__gallery__thumbnail {
+  width: 60px;
+  height: 60px;
+  border: 2px solid transparent;
+  border-radius: var(--mvs-radius-sm);
+  overflow: hidden;
+  cursor: pointer;
+  opacity: 0.7;
+  transition: opacity 0.2s ease, border-color 0.2s ease;
+}
+.mvs-single-product__gallery__thumbnail:hover {
+  opacity: 1;
+}
+.mvs-single-product__gallery__thumbnail.mvs-active {
+  opacity: 1;
+  border-color: var(--mvs-green-dark);
+}
+.mvs-single-product__gallery__thumbnail img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Placeholder */
+.mvs-single-product__gallery-placeholder {
+  font-size: 0.9rem;
+  text-align: center;
+  padding: 24px;
+}
+
+/* Адаптивность галереи */
+@media (max-width: 768px) {
+  .mvs-single-product__gallery__main {
+    aspect-ratio: auto;
+    min-height: 300px;
+  }
+  .mvs-single-product__gallery__thumbnails {
+    flex-direction: row;
+    gap: 6px;
+    max-height: 90px;
+  }
+  .mvs-single-product__gallery__thumbnail {
+    width: 50px;
+    height: 50px;
+  }
+}
+
+/* Lightbox */
+.mvs-product-lightbox {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background: rgba(0,0,0,0.9);
+  z-index: 1000;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  box-sizing: border-box;
+}
+.mvs-product-lightbox.open {
+  display: flex;
+}
+.mvs-product-lightbox__close {
+  position: absolute;
+  top: 24px;
+  right: 24px;
+  width: 40px;
+  height: 40px;
+  background: rgba(255,255,255,0.1);
+  border: none;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 28px;
+  line-height: 40px;
+  cursor: pointer;
+  z-index: 1001;
+}
+.mvs-product-lightbox__close:hover {
+  background: rgba(255,255,255,0.2);
+}
+.mvs-product-lightbox__image-wrap {
+  position: relative;
+  max-width: 90vw;
+  max-height: 80vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.mvs-product-lightbox__image {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  border-radius: var(--mvs-radius);
+}
+
+@media (max-width: 768px) {
+  .mvs-product-lightbox {
+    padding: 12px;
+  }
+  .mvs-product-lightbox__close {
+    top: 12px;
+    right: 12px;
+    width: 32px;
+    height: 32px;
+    font-size: 24px;
+    line-height: 32px;
+  }
+}
