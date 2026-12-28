@@ -49,7 +49,8 @@ sudo usermod -aG docker $USER
 
 ```bash
 cp .env.example .env
-# Отредактируйте .env, указав надёжные пароли
+# Отредактируйте .env, указав надёжные пароли.
+# ВАЖНО: без файла .env контейнеры не запустятся — fallback-значения удалены.
 ```
 
 ### 3. Запуск контейнеров
@@ -74,7 +75,7 @@ docker compose down
 ### База данных
 
 ```bash
-docker compose exec mariadb mysqld -u root -p"$(grep MYSQL_ROOT_PASSWORD .env | cut -d= -f2)" --all-databases > backups/db-$(date +%F).sql
+docker compose exec mariadb mariadb-dump -u root -p"$(grep MYSQL_ROOT_PASSWORD .env | cut -d= -f2)" --all-databases > backups/db-$(date +%F).sql
 ```
 
 ### Файлы WordPress

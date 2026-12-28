@@ -4,14 +4,15 @@ services:
     image: wordpress:php8.3-apache
     container_name: mvs-wordpress
     depends_on:
-      - mariadb
+      mariadb:
+        condition: service_healthy
     ports:
       - "8080:80"
     environment:
       WORDPRESS_DB_HOST: mariadb:3306
-      WORDPRESS_DB_USER: ${WORDPRESS_DB_USER:-mvs_wp}
-      WORDPRESS_DB_PASSWORD: ${WORDPRESS_DB_PASSWORD:-mvs_wp_pass}
-      WORDPRESS_DB_NAME: ${WORDPRESS_DB_NAME:-mvs_wordpress}
+      WORDPRESS_DB_USER: ${WORDPRESS_DB_USER}
+      WORDPRESS_DB_PASSWORD: ${WORDPRESS_DB_PASSWORD}
+      WORDPRESS_DB_NAME: ${WORDPRESS_DB_NAME}
     volumes:
       - mvs_wp_data:/var/www/html
       - ./wordpress/wp-content:/var/www/html/wp-content
@@ -23,15 +24,21 @@ services:
     image: mariadb:11.4
     container_name: mvs-mariadb
     environment:
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-mvs_root_pass}
-      MYSQL_DATABASE: ${WORDPRESS_DB_NAME:-mvs_wordpress}
-      MYSQL_USER: ${WORDPRESS_DB_USER:-mvs_wp}
-      MYSQL_PASSWORD: ${WORDPRESS_DB_PASSWORD:-mvs_wp_pass}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${WORDPRESS_DB_NAME}
+      MYSQL_USER: ${WORDPRESS_DB_USER}
+      MYSQL_PASSWORD: ${WORDPRESS_DB_PASSWORD}
     volumes:
       - mvs_db_data:/var/lib/mysql
     restart: unless-stopped
     networks:
       - mvs-network
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
 
 volumes:
   mvs_wp_data:
