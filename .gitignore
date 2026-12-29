@@ -24,6 +24,15 @@ wordpress/xmlrpc.php
 # Медиафайлы (хранятся в volume, не в Git)
 wordpress/wp-content/uploads/
 
+# Плагины WordPress (управляются через Docker/админку, не храним в Git)
+wordpress/wp-content/plugins/
+
+# Сторонние темы WordPress (не храним в Git; оставляем только свою mvs-theme)
+wordpress/wp-content/themes/ipsum/
+wordpress/wp-content/themes/twentytwentythree/
+wordpress/wp-content/themes/twentytwentyfour/
+wordpress/wp-content/themes/twentytwentyfive/
+
 # Кеш и временные файлы
 wordpress/wp-content/cache/
 wordpress/wp-content/upgrade/
