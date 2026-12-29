@@ -9,7 +9,7 @@
 		<p class="mvs-hero__desc">
 			Мототехника, эндуро, питбайки и электро-средства. Подберите свою технику по марке, модели и году выпуска.
 		</p>
-		<p style="margin-top:24px;">
+		<p class="mvs-hero__cta">
 			<a href="<?php echo esc_url( home_url( "/shop/" ) ); ?>" class="mvs-btn mvs-btn--primary">Смотреть каталог</a>
 		</p>
 	</div>

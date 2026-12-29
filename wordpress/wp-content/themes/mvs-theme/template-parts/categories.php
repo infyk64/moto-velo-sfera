@@ -5,8 +5,8 @@
 ?>
 <section class="mvs-categories">
 	<div class="container">
-		<h2 style="color:#1a1a1a;">Категории</h2>
-		<p style="color:#6b7280; margin-top:0;">Выберите категорию, чтобы увидеть товары.</p>
+		<h2 class="mvs-categories__title">Категории</h2>
+		<p class="mvs-categories__desc">Выберите категорию, чтобы увидеть товары.</p>
 		<div class="mvs-grid" id="mvs-categories-grid">
 			<?php
 			$cats = array(

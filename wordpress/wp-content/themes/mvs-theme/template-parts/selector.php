@@ -5,10 +5,10 @@
  * Данные берутся из WooCommerce (мета-поля brand/model/year), когда они появятся.
  */
 ?>
-<section class="mvs-selector-block" style="padding:48px 0; background:#fff;">
+<section class="mvs-selector-block">
 	<div class="container">
-		<h2 style="margin-top:0;">Подбор техники</h2>
-		<p style="color:#6b7280; max-width:700px;">
+		<h2 class="mvs-selector__title">Подбор техники</h2>
+		<p class="mvs-selector__desc">
 			Выберите марку, модель и год — мы покажем подходящие товары в каталоге.
 			Данные будут подтянуты из WooCommerce (мета-поля brand/model/year).
 		</p>

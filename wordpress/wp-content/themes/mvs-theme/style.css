@@ -120,6 +120,10 @@ img { max-width: 100%; height: auto; display: block; }
 }
 .mvs-hero__title .mvs-accent { color: var(--mvs-green); }
 .mvs-hero__desc { font-size: 1.1rem; color: #d1d5db; max-width: 600px; margin: 0 0 32px; }
+.mvs-hero__cta { margin-top: 24px; }
+@media (max-width: 768px) {
+  .mvs-hero { padding: 48px 0; }
+}
 
 /* --- Подбор техники --- */
 .mvs-selector {
@@ -159,6 +163,11 @@ img { max-width: 100%; height: auto; display: block; }
   background: var(--mvs-gray);
   padding: 64px 0;
 }
+.mvs-categories__title { color: var(--mvs-text); margin: 0 0 16px; font-size: 1.5rem; font-weight: 700; }
+.mvs-categories__desc { color: var(--mvs-text-muted); margin: 0 0 32px; font-size: 1rem; }
+.mvs-selector-block { padding: 48px 0; background: var(--mvs-white); }
+.mvs-selector__title { margin: 0 0 16px; font-size: 1.5rem; font-weight: 700; color: var(--mvs-text); }
+.mvs-selector__desc { color: var(--mvs-text-muted); margin: 0 0 24px; max-width: 700px; font-size: 1rem; }
 .mvs-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
