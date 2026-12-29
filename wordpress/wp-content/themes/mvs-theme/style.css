@@ -161,7 +161,7 @@ img { max-width: 100%; height: auto; display: block; }
 }
 .mvs-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
   gap: var(--mvs-gap);
 }
 .mvs-card {
@@ -170,12 +170,37 @@ img { max-width: 100%; height: auto; display: block; }
   overflow: hidden;
   box-shadow: var(--mvs-shadow);
   transition: transform 0.2s;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
 }
 .mvs-card:hover { transform: translateY(-4px); }
-.mvs-card__img { aspect-ratio: 4/3; background: var(--mvs-gray-dark); }
-.mvs-card__body { padding: 16px; }
+.mvs-card__img {
+  aspect-ratio: 4/3;
+  background: var(--mvs-gray-dark);
+  min-height: 240px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.mvs-card__img img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.mvs-card__body {
+  padding: 16px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
 .mvs-card__title { font-weight: 700; margin: 0 0 4px; font-size: 1.1rem; }
 .mvs-card__meta { color: var(--mvs-text-muted); font-size: 0.9rem; }
+.mvs-card__body .mvs-btn {
+  margin-top: auto;
+}
 
 /* --- Товары --- */
 .mvs-products { padding: 64px 0; }
@@ -229,10 +254,10 @@ img { max-width: 100%; height: auto; display: block; }
 
 /* --- Адаптивность --- */
 @media (max-width: 1024px) {
-  .mvs-grid { grid-template-columns: repeat(3, 1fr); }
+  .mvs-grid { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
 }
 @media (max-width: 768px) {
-  .mvs-grid { grid-template-columns: repeat(2, 1fr); }
+  .mvs-grid { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
   .mvs-contacts__grid { grid-template-columns: 1fr; }
   .mvs-nav { display: none; }
 }
