@@ -188,6 +188,23 @@ function mvs_handle_lead_form() {
 		exit;
 	}
 
+	// Honeypot: если скрытое поле заполнено — это бот, отбрасываем заявку молча
+	if ( isset( $_POST["mvs_honeypot"] ) && "" !== sanitize_text_field( wp_unslash( $_POST["mvs_honeypot"] ) ) ) {
+		wp_safe_redirect( add_query_arg( "mvs_lead", "success", wp_get_referer() ?: home_url() ) );
+		exit;
+	}
+
+	// Rate limiting: не чаще 1 заявки в 60 секунд с одного IP
+	$ip      = isset( $_SERVER["REMOTE_ADDR"] ) ? sanitize_text_field( wp_unslash( $_SERVER["REMOTE_ADDR"] ) ) : "unknown";
+	$key     = "mvs_lead_rate_" . md5( $ip );
+	$last    = (int) get_transient( $key );
+	$now     = time();
+	if ( $last && ( $now - $last ) < 60 ) {
+		wp_safe_redirect( add_query_arg( "mvs_lead", "error", wp_get_referer() ?: home_url() ) );
+		exit;
+	}
+	set_transient( $key, $now, 60 * 5 );
+
 	$name     = isset( $_POST["name"] )     ? sanitize_text_field( wp_unslash( $_POST["name"] ) )     : "";
 	$phone    = isset( $_POST["phone"] )    ? sanitize_text_field( wp_unslash( $_POST["phone"] ) )    : "";
 	$interest = isset( $_POST["interest"] ) ? sanitize_text_field( wp_unslash( $_POST["interest"] ) ) : "";
