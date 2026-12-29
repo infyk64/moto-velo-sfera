@@ -255,7 +255,6 @@ img { max-width: 100%; height: auto; display: block; }
   border-radius: var(--mvs-radius);
   aspect-ratio: 4/3;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
   color: var(--mvs-text-muted);
