@@ -180,46 +180,121 @@ function mvs_register_lead_cpt() {
 add_action( "init", "mvs_register_lead_cpt" );
 
 /**
+ * Проверяет данные формы заявки.
+ *
+ * @param array $values Нормализованные значения формы.
+ * @return array Массив ошибок по полям.
+ */
+function mvs_validate_lead( $values ) {
+	$errors = array();
+	$name = isset( $values["name"] ) ? trim( $values["name"] ) : "";
+	$phone = isset( $values["phone"] ) ? trim( $values["phone"] ) : "";
+	$interest = isset( $values["interest"] ) ? $values["interest"] : "";
+	$comment = isset( $values["comment"] ) ? $values["comment"] : "";
+
+	preg_match_all( "/./us", $name, $name_chars );
+	$name_length = count( $name_chars[0] );
+	if ( "" === $name ) {
+		$errors["name"] = "Укажите имя.";
+	} elseif ( $name_length < 2 || $name_length > 50 || ! preg_match( "/^[\p{L}\s'-]+$/u", $name ) ) {
+		$errors["name"] = "Имя должно содержать от 2 до 50 символов: только буквы, пробелы, дефис или апостроф.";
+	}
+
+	$phone_digits = preg_replace( "/\D+/", "", $phone );
+	$phone_length = strlen( $phone_digits );
+	if ( "" === $phone ) {
+		$errors["phone"] = "Укажите телефон.";
+	} elseif ( $phone_length < 7 || $phone_length > 15 ) {
+		$errors["phone"] = "Телефон должен содержать от 7 до 15 цифр.";
+	}
+
+	$allowed_categories = array(
+		"Мопеды",
+		"Дорожные мотоциклы",
+		"Эндуро",
+		"Питбайки",
+		"Скутеры",
+		"Электроскутеры",
+	);
+	if ( ! in_array( $interest, $allowed_categories, true ) ) {
+		$errors["interest"] = "Выберите категорию техники из списка.";
+	}
+
+	preg_match_all( "/./us", $comment, $comment_chars );
+	if ( count( $comment_chars[0] ) > 1000 ) {
+		$errors["comment"] = "Комментарий не должен превышать 1000 символов.";
+	}
+
+	return $errors;
+}
+
+/**
  * Серверная обработка формы заявки (хранение в БД).
  */
 function mvs_handle_lead_form() {
+	$referer = wp_get_referer() ? wp_get_referer() : home_url();
+
 	if ( ! isset( $_POST["mvs_lead_nonce"] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST["mvs_lead_nonce"] ) ), "mvs_submit_lead" ) ) {
-		wp_safe_redirect( add_query_arg( "mvs_lead", "error", wp_get_referer() ?: home_url() ) );
+		wp_safe_redirect( add_query_arg( "mvs_lead", "error", $referer ) );
 		exit;
 	}
 
-	// Honeypot: если скрытое поле заполнено — это бот, отбрасываем заявку молча
+	// Honeypot: если скрытое поле заполнено — это бот, отбрасываем заявку молча.
 	if ( isset( $_POST["mvs_honeypot"] ) && "" !== sanitize_text_field( wp_unslash( $_POST["mvs_honeypot"] ) ) ) {
-		wp_safe_redirect( add_query_arg( "mvs_lead", "success", wp_get_referer() ?: home_url() ) );
+		wp_safe_redirect( add_query_arg( "mvs_lead", "success", $referer ) );
 		exit;
 	}
 
-	// Rate limiting: не чаще 1 заявки в 60 секунд с одного IP
-	$ip      = isset( $_SERVER["REMOTE_ADDR"] ) ? sanitize_text_field( wp_unslash( $_SERVER["REMOTE_ADDR"] ) ) : "unknown";
-	$key     = "mvs_lead_rate_" . md5( $ip );
-	$last    = (int) get_transient( $key );
-	$now     = time();
+	// Rate limiting: не чаще 1 заявки в 60 секунд с одного IP.
+	$ip   = isset( $_SERVER["REMOTE_ADDR"] ) ? sanitize_text_field( wp_unslash( $_SERVER["REMOTE_ADDR"] ) ) : "unknown";
+	$key  = "mvs_lead_rate_" . md5( $ip );
+	$last = (int) get_transient( $key );
+	$now  = time();
 	if ( $last && ( $now - $last ) < 60 ) {
-		wp_safe_redirect( add_query_arg( "mvs_lead", "error", wp_get_referer() ?: home_url() ) );
+		wp_safe_redirect( add_query_arg( "mvs_lead", "error", $referer ) );
 		exit;
 	}
 	set_transient( $key, $now, 60 * 5 );
 
-	$name     = isset( $_POST["name"] )     ? sanitize_text_field( wp_unslash( $_POST["name"] ) )     : "";
-	$phone    = isset( $_POST["phone"] )    ? sanitize_text_field( wp_unslash( $_POST["phone"] ) )    : "";
-	$interest = isset( $_POST["interest"] ) ? sanitize_text_field( wp_unslash( $_POST["interest"] ) ) : "";
-	$comment  = isset( $_POST["comment"] )  ? sanitize_textarea_field( wp_unslash( $_POST["comment"] ) ) : "";
+	$name     = isset( $_POST["name"] ) && is_string( $_POST["name"] ) ? sanitize_text_field( wp_unslash( $_POST["name"] ) ) : "";
+	$phone    = isset( $_POST["phone"] ) && is_string( $_POST["phone"] ) ? sanitize_text_field( wp_unslash( $_POST["phone"] ) ) : "";
+	$interest = isset( $_POST["interest"] ) && is_string( $_POST["interest"] ) ? sanitize_text_field( wp_unslash( $_POST["interest"] ) ) : "";
+	$comment  = isset( $_POST["comment"] ) && is_string( $_POST["comment"] ) ? sanitize_textarea_field( wp_unslash( $_POST["comment"] ) ) : "";
 
-	if ( "" === $name || "" === $phone ) {
-		wp_safe_redirect( add_query_arg( "mvs_lead", "error", wp_get_referer() ?: home_url() ) );
+	$values = array(
+		"name"     => $name,
+		"phone"    => $phone,
+		"interest" => $interest,
+		"comment"  => $comment,
+	);
+	$errors = mvs_validate_lead( $values );
+
+	if ( ! empty( $errors ) ) {
+		$token = strtolower( wp_generate_password( 32, false, false ) );
+		set_transient(
+			"mvs_lead_form_" . $token,
+			array(
+				"errors" => $errors,
+				"values" => $values,
+			),
+			5 * MINUTE_IN_SECONDS
+		);
+		$redirect_url = add_query_arg(
+			array(
+				"mvs_lead"       => "error",
+				"mvs_lead_token" => $token,
+			),
+			$referer
+		);
+		wp_safe_redirect( $redirect_url );
 		exit;
 	}
 
 	$lead_id = wp_insert_post( array(
-		"post_type"   => "mvs_lead",
-		"post_title"  => $name . " — " . $phone,
+		"post_type"    => "mvs_lead",
+		"post_title"   => $name . " — " . $phone,
 		"post_content" => "Имя: " . $name . "\nТелефон: " . $phone . "\nИнтерес: " . $interest . "\nКомментарий: " . $comment,
-		"post_status" => "publish",
+		"post_status"  => "publish",
 	) );
 
 	if ( $lead_id && ! is_wp_error( $lead_id ) ) {
@@ -227,9 +302,9 @@ function mvs_handle_lead_form() {
 		update_post_meta( $lead_id, "mvs_lead_phone", $phone );
 		update_post_meta( $lead_id, "mvs_lead_interest", $interest );
 		update_post_meta( $lead_id, "mvs_lead_comment", $comment );
-		wp_safe_redirect( add_query_arg( "mvs_lead", "success", wp_get_referer() ?: home_url() ) );
+		wp_safe_redirect( add_query_arg( "mvs_lead", "success", $referer ) );
 	} else {
-		wp_safe_redirect( add_query_arg( "mvs_lead", "error", wp_get_referer() ?: home_url() ) );
+		wp_safe_redirect( add_query_arg( "mvs_lead", "error", $referer ) );
 	}
 	exit;
 }
