@@ -71,8 +71,9 @@
 
 						<?php if ( ! empty( $attachment_ids ) ) : ?>
 							<div class="mvs-single-product__gallery__thumbnails">
-								<?php foreach ( $attachment_ids as $attachment_id ) : ?>
-									<div class="mvs-single-product__gallery__thumbnail<?php echo ( $attachment_id === $featured_image_id ) ? ' mvs-active' : ''; ?>" data-image-id="<?php echo esc_attr( $attachment_id ); ?>">
+								<?php $first = true; foreach ( $attachment_ids as $attachment_id ) : ?>
+									<div class="mvs-single-product__gallery__thumbnail<?php echo ( $attachment_id === $featured_image_id || $first ) ? ' mvs-active' : ''; ?>" data-image-id="<?php echo esc_attr( $attachment_id ); ?>">
+									<?php $first = false; ?>
 										<img src="<?php echo esc_url( wp_get_attachment_image_url( $attachment_id, 'thumbnail' ) ); ?>" alt="<?php echo esc_attr( get_post_meta( $attachment_id, '_wp_attachment_image_alt', true ) ); ?>" data-full="<?php echo esc_url( wp_get_attachment_image_url( $attachment_id, 'full' ) ); ?>" data-mvs-single="<?php echo esc_url( wp_get_attachment_image_url( $attachment_id, 'mvs-single-product' ) ); ?>">
 									</div>
 								<?php endforeach; ?>

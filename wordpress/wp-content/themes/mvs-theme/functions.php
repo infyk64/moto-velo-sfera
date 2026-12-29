@@ -16,6 +16,15 @@ $mvs_years   = array();
 
 function mvs_collect_selector_data() {
 	global $mvs_brands, $mvs_models, $mvs_years;
+
+	$cached = get_transient( "mvs_selector_data" );
+	if ( is_array( $cached ) ) {
+		$mvs_brands = isset( $cached["brands"] ) ? $cached["brands"] : array();
+		$mvs_models = isset( $cached["models"] ) ? $cached["models"] : array();
+		$mvs_years  = isset( $cached["years"] )  ? $cached["years"]  : array();
+		return;
+	}
+
 	if ( ! function_exists( "wc_get_products" ) ) {
 		return;
 	}
@@ -33,8 +42,63 @@ function mvs_collect_selector_data() {
 			$mvs_years[ $key ][ $year ] = (string) $year;
 		}
 	}
+
+	set_transient( "mvs_selector_data", array(
+		"brands" => $mvs_brands,
+		"models" => $mvs_models,
+		"years"  => $mvs_years,
+	), HOUR_IN_SECONDS );
 }
 add_action( "init", "mvs_collect_selector_data" );
+
+function mvs_filter_catalog_by_selector( $query ) {
+	if ( is_admin() || ! $query->is_main_query() ) {
+		return;
+	}
+	if ( ! is_post_type_archive( "product" ) && ! is_tax( "product_cat" ) && ! is_tax( "product_tag" ) ) {
+		return;
+	}
+
+	$meta_query = array( "relation" => "AND" );
+
+	if ( ! empty( $_GET["brand"] ) ) {
+		$meta_query[] = array(
+			"key"     => "brand",
+			"value"   => sanitize_text_field( wp_unslash( $_GET["brand"] ) ),
+			"compare" => "=",
+		);
+	}
+	if ( ! empty( $_GET["model"] ) ) {
+		$meta_query[] = array(
+			"key"     => "model",
+			"value"   => sanitize_text_field( wp_unslash( $_GET["model"] ) ),
+			"compare" => "=",
+		);
+	}
+	if ( ! empty( $_GET["year"] ) ) {
+		$meta_query[] = array(
+			"key"     => "year",
+			"value"   => sanitize_text_field( wp_unslash( $_GET["year"] ) ),
+			"compare" => "=",
+		);
+	}
+
+	if ( count( $meta_query ) > 1 ) {
+		$query->set( "meta_query", $meta_query );
+	}
+}
+add_action( "pre_get_posts", "mvs_filter_catalog_by_selector" );
+
+function mvs_invalidate_selector_cache( $post_id ) {
+	if ( defined( "DOING_AUTOSAVE" ) && DOING_AUTOSAVE ) {
+		return;
+	}
+	if ( get_post_type( $post_id ) !== "product" ) {
+		return;
+	}
+	delete_transient( "mvs_selector_data" );
+}
+add_action( "save_post_product", "mvs_invalidate_selector_cache" );
 
 /**
  * Поддержка темы.
@@ -95,6 +159,65 @@ define( "MVS_THEME_VERSION", "1.0.0" );
 /* ============================================
    Мета-бокс технических характеристик товара
    ============================================ */
+
+/**
+ * Регистрация типа записи "Заявка" для хранения заявок.
+ */
+function mvs_register_lead_cpt() {
+	register_post_type( "mvs_lead", array(
+		"labels" => array(
+			"name"          => "Заявки",
+			"singular_name" => "Заявка",
+		),
+		"public"        => false,
+		"show_ui"       => true,
+		"show_in_menu"  => true,
+		"supports"      => array( "title", "editor" ),
+		"menu_icon"     => "dashicons-email",
+		"capability_type" => "post",
+	) );
+}
+add_action( "init", "mvs_register_lead_cpt" );
+
+/**
+ * Серверная обработка формы заявки (хранение в БД).
+ */
+function mvs_handle_lead_form() {
+	if ( ! isset( $_POST["mvs_lead_nonce"] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST["mvs_lead_nonce"] ) ), "mvs_submit_lead" ) ) {
+		wp_safe_redirect( add_query_arg( "mvs_lead", "error", wp_get_referer() ?: home_url() ) );
+		exit;
+	}
+
+	$name     = isset( $_POST["name"] )     ? sanitize_text_field( wp_unslash( $_POST["name"] ) )     : "";
+	$phone    = isset( $_POST["phone"] )    ? sanitize_text_field( wp_unslash( $_POST["phone"] ) )    : "";
+	$interest = isset( $_POST["interest"] ) ? sanitize_text_field( wp_unslash( $_POST["interest"] ) ) : "";
+	$comment  = isset( $_POST["comment"] )  ? sanitize_textarea_field( wp_unslash( $_POST["comment"] ) ) : "";
+
+	if ( "" === $name || "" === $phone ) {
+		wp_safe_redirect( add_query_arg( "mvs_lead", "error", wp_get_referer() ?: home_url() ) );
+		exit;
+	}
+
+	$lead_id = wp_insert_post( array(
+		"post_type"   => "mvs_lead",
+		"post_title"  => $name . " — " . $phone,
+		"post_content" => "Имя: " . $name . "\nТелефон: " . $phone . "\nИнтерес: " . $interest . "\nКомментарий: " . $comment,
+		"post_status" => "publish",
+	) );
+
+	if ( $lead_id && ! is_wp_error( $lead_id ) ) {
+		update_post_meta( $lead_id, "mvs_lead_name", $name );
+		update_post_meta( $lead_id, "mvs_lead_phone", $phone );
+		update_post_meta( $lead_id, "mvs_lead_interest", $interest );
+		update_post_meta( $lead_id, "mvs_lead_comment", $comment );
+		wp_safe_redirect( add_query_arg( "mvs_lead", "success", wp_get_referer() ?: home_url() ) );
+	} else {
+		wp_safe_redirect( add_query_arg( "mvs_lead", "error", wp_get_referer() ?: home_url() ) );
+	}
+	exit;
+}
+add_action( "admin_post_mvs_submit_lead", "mvs_handle_lead_form" );
+add_action( "admin_post_nopriv_mvs_submit_lead", "mvs_handle_lead_form" );
 
 define( "MVS_META_PREFIX", "mvs_" );
 
@@ -236,8 +359,17 @@ function mvs_save_product_attributes( $post_id ) {
 	$extra_attrs = array();
 	if ( isset( $_POST["mvs_extra_attrs"] ) && is_array( $_POST["mvs_extra_attrs"] ) ) {
 		foreach ( $_POST["mvs_extra_attrs"] as $attr ) {
-			$name  = isset( $attr["name"] )  ? sanitize_text_field( wp_unslash( $attr["name"] ) )  : "";
-			$value = isset( $attr["value"] ) ? sanitize_text_field( wp_unslash( $attr["value"] ) ) : "";
+			if ( ! is_array( $attr ) ) {
+				continue;
+			}
+			if ( ! array_key_exists( "name", $attr ) || ! array_key_exists( "value", $attr ) ) {
+				continue;
+			}
+			if ( ! is_string( $attr["name"] ) || ! is_string( $attr["value"] ) ) {
+				continue;
+			}
+			$name  = sanitize_text_field( wp_unslash( $attr["name"] ) );
+			$value = sanitize_text_field( wp_unslash( $attr["value"] ) );
 			if ( "" !== $name && "" !== $value ) {
 				$extra_attrs[] = array( "name" => $name, "value" => $value );
 			}

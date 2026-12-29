@@ -13,7 +13,12 @@
 <body <?php body_class(); ?>>
 <header class="mvs-header">
 	<div class="container mvs-header__inner">
-		<div class="mvs-logo">Мото-<span>Вело</span> Сфера</div>
+		<div class="mvs-logo">
+			<a href="<?php echo esc_url( home_url( "/" ) ); ?>" class="mvs-logo__link">
+				<img class="mvs-logo__img" src="<?php echo esc_url( get_template_directory_uri() . "/assets/images/logo.jpg" ); ?>" alt="Мото-Вело Сфера" width="40" height="40">
+				<span class="mvs-logo__text">Мото-<span>Вело</span> Сфера</span>
+			</a>
+		</div>
 		<button class="mvs-menu-toggle" aria-label="Открыть меню" aria-expanded="false">
 			<span class="mvs-menu-toggle__line"></span>
 			<span class="mvs-menu-toggle__line"></span>

@@ -45,7 +45,8 @@
     var model = this.value;
     resetSelect(yearSelect, 'Сначала выберите модель', true);
     if (!model) return;
-    var years = mvsData.years[brand + '|' + model] || [];
+    var yearsObj = mvsData.years[brand + '|' + model] || {};
+    var years = Object.values(yearsObj);
     if (years.length) {
       fillSelect(yearSelect, years, 'Выберите год');
     } else {
@@ -72,16 +73,46 @@
   var toggle = document.querySelector('.mvs-menu-toggle');
   var mobileNav = document.querySelector('.mvs-nav-mobile');
   if (!toggle || !mobileNav) return;
-  toggle.addEventListener('click', function(){
-    var open = mobileNav.classList.toggle('open');
+  toggle.setAttribute('aria-controls', 'mvs-nav-mobile');
+  mobileNav.id = mobileNav.id || 'mvs-nav-mobile';
+
+  function setOpen(open){
+    mobileNav.classList.toggle('open', open);
     toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    mobileNav.querySelectorAll('a').forEach(function(link){
+      link.setAttribute('tabindex', open ? '0' : '-1');
+    });
+    if (open) {
+      var firstLink = mobileNav.querySelector('a');
+      if (firstLink) firstLink.focus();
+    } else {
+      toggle.focus();
+    }
+  }
+
+  setOpen(false);
+
+  toggle.addEventListener('click', function(){
+    var isOpen = mobileNav.classList.contains('open');
+    setOpen(!isOpen);
   });
-  // Закрытие при клике на ссылку
+
   mobileNav.querySelectorAll('a').forEach(function(link){
     link.addEventListener('click', function(){
-      mobileNav.classList.remove('open');
-      toggle.setAttribute('aria-expanded', 'false');
+      setOpen(false);
     });
+  });
+
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape' && mobileNav.classList.contains('open')) {
+      setOpen(false);
+    }
+  });
+
+  document.addEventListener('click', function(e){
+    if (mobileNav.classList.contains('open') && !mobileNav.contains(e.target) && !toggle.contains(e.target)) {
+      setOpen(false);
+    }
   });
 })();
 
@@ -95,7 +126,7 @@
 
   if (!mainImg && !thumbnails.length && !lightbox) return;
 
-  // Переключение основного фото по клику на миниатюру
+  // Переключение основного фото по клику на миниатюру (БЕЗ lightbox)
   thumbnails.forEach(function(thumb){
     thumb.addEventListener('click', function(){
       var fullUrl = this.querySelector('img').getAttribute('data-full');
@@ -103,18 +134,32 @@
       if (mainImg && mvsUrl) {
         mainImg.src = mvsUrl;
       }
-      // Активная миниатюра
       thumbnails.forEach(function(t){ t.classList.remove('mvs-active'); });
       this.classList.add('mvs-active');
-      // Открыть lightbox
-      if (lightbox && fullUrl) {
-        lightboxImg.src = fullUrl;
-        lightbox.classList.add('open');
-        lightbox.setAttribute('aria-hidden', 'false');
-        document.body.style.overflow = 'hidden';
+      var mainLink = mainImg ? mainImg.closest('a') : null;
+      if (mainLink && fullUrl) {
+        mainLink.href = fullUrl;
       }
     });
   });
+
+  // Открытие lightbox по клику на основное фото
+  if (mainImg) {
+    var mainLink = mainImg.closest('a');
+    if (mainLink) {
+      mainLink.addEventListener('click', function(e){
+        e.preventDefault();
+        if (lightbox && lightboxImg) {
+          var activeThumb = document.querySelector('.mvs-single-product__gallery__thumbnail.mvs-active');
+          var fullUrl = activeThumb ? activeThumb.querySelector('img').getAttribute('data-full') : mainLink.href;
+          lightboxImg.src = fullUrl || mainLink.href;
+          lightbox.classList.add('open');
+          lightbox.setAttribute('aria-hidden', 'false');
+          document.body.style.overflow = 'hidden';
+        }
+      });
+    }
+  }
 
   // Закрыть lightbox
   function closeLightbox(){

@@ -1,16 +1,17 @@
 <?php
 /**
  * Общая форма заявки (имя, телефон, интересующая техника, комментарий).
- * Временный режим: форма не отправляет данные.
+ * Серверная обработка через admin-post.php с nonce-защитой.
  */
 ?>
 <section class="mvs-form-block" style="padding:64px 0; background:#f2f2f2;">
 	<div class="container">
 		<h2 style="margin-top:0;">Оставить заявку</h2>
 		<p style="color:#6b7280; max-width:700px;">
-			Заполните форму — мы свяжемся с вами. Форма визуальная, данные пока не отправляются.
+			Заполните форму — мы свяжемся с вами в ближайшее время.
 		</p>
-		<form class="mvs-form" id="mvs-form" method="post" action="#" style="max-width:600px;">
+		<form class="mvs-form" id="mvs-form" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php?action=mvs_submit_lead' ) ); ?>" style="max-width:600px;">
+			<?php wp_nonce_field( "mvs_submit_lead", "mvs_lead_nonce" ); ?>
 			<div style="margin-bottom:16px;">
 				<label for="mvs-name" style="display:block; font-weight:600; margin-bottom:8px;">Имя</label>
 				<input type="text" id="mvs-name" name="name" placeholder="Ваше имя" required

@@ -2,10 +2,11 @@
 /**
  * Каталог товаров (mvs-card, 4 колонки, без корзины).
  */
-$products = wc_get_products( array( "limit" => -1, "orderby" => "menu_order title", "order" => "ASC", "status" => "publish" ) );
-if ( ! empty( $products ) ) : ?>
+if ( have_posts() ) : ?>
 	<div class="mvs-grid" id="mvs-catalog-grid">
-		<?php foreach ( $products as $product ) :
+		<?php while ( have_posts() ) : the_post();
+			global $product;
+			if ( ! $product ) { $product = wc_get_product( get_the_ID() ); }
 			$price = $product->get_price();
 			$show_price = ( $price !== "" && (float) $price > 0 );
 		?>
@@ -26,8 +27,9 @@ if ( ! empty( $products ) ) : ?>
 					<span class="mvs-btn mvs-btn--primary" style="margin-top:12px; display:inline-block; padding:8px 16px; font-size:0.9rem;">Подробнее</span>
 				</div>
 			</a>
-		<?php endforeach; ?>
+		<?php endwhile; ?>
 	</div>
+	<?php woocommerce_pagination(); ?>
 <?php else : ?>
 	<p style="grid-column:1/-1; color:#6b7280;">Товаров пока нет.</p>
 <?php endif; ?>

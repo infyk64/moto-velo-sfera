@@ -93,8 +93,14 @@ img { max-width: 100%; height: auto; display: block; }
   justify-content: space-between;
   gap: 24px;
 }
-.mvs-logo { font-weight: 800; font-size: 20px; color: var(--mvs-black); }
-.mvs-logo span { color: var(--mvs-green); }
+.mvs-logo__link { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; }
+.mvs-logo__img { width: 40px; height: 40px; object-fit: contain; flex: 0 0 auto; }
+.mvs-logo__text { font-weight: 800; font-size: 20px; color: var(--mvs-black); }
+.mvs-logo__text span { color: var(--mvs-green); }
+@media (max-width: 480px) {
+  .mvs-logo__img { width: 32px; height: 32px; }
+  .mvs-logo__text { font-size: 17px; }
+}
 .mvs-nav { display: flex; gap: 24px; }
 .mvs-nav a { font-weight: 600; color: var(--mvs-text); }
 .mvs-nav a:hover { color: var(--mvs-green-dark); }
@@ -255,6 +261,7 @@ img { max-width: 100%; height: auto; display: block; }
   border-radius: var(--mvs-radius);
   aspect-ratio: 4/3;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
   color: var(--mvs-text-muted);
