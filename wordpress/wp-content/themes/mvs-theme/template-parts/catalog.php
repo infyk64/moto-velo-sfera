@@ -13,7 +13,7 @@ if ( have_posts() ) : ?>
 			<a href="<?php echo esc_url( $product->get_permalink() ); ?>" class="mvs-card">
 				<div class="mvs-card__img">
 					<?php if ( has_post_thumbnail( $product->get_id() ) ) : ?>
-						<?php echo wp_get_attachment_image( get_post_thumbnail_id( $product->get_id() ), "mvs-card", false, array( "style" => "width:100%; height:100%; object-fit:cover;" ) ); ?>
+						<?php echo wp_get_attachment_image( get_post_thumbnail_id( $product->get_id() ), "mvs-card", false, array( "style" => "width:100%; height:100%; object-fit:cover;", "alt" => esc_attr( get_post_meta( get_post_thumbnail_id( $product->get_id() ), "_wp_attachment_image_alt", true ) ?: $product->get_name() ) ) ); ?>
 					<?php else : ?>
 						Фото (заглушка)
 					<?php endif; ?>

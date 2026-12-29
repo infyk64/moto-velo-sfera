@@ -23,6 +23,7 @@
     "typography": {
       "fontFamilies": [
         {
+          "slug": "sans",
           "fontFamily": "\"Manrope\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif",
           "name": "Manrope",
           "fontFace": [

@@ -23,7 +23,7 @@ get_header(); ?>
 					<a href="<?php echo esc_url( get_permalink() ); ?>" class="mvs-card">
 						<div class="mvs-card__img">
 							<?php if ( has_post_thumbnail() ) : ?>
-								<?php the_post_thumbnail( "mvs-card", array( "style" => "width:100%; height:100%; object-fit:cover;" ) ); ?>
+								<?php the_post_thumbnail( "mvs-card", array( "style" => "width:100%; height:100%; object-fit:cover;", "alt" => esc_attr( get_post_meta( get_post_thumbnail_id(), "_wp_attachment_image_alt", true ) ?: the_title_attribute( array( "echo" => false ) ) ) ) ); ?>
 							<?php else : ?>
 								Фото (заглушка)
 							<?php endif; ?>
