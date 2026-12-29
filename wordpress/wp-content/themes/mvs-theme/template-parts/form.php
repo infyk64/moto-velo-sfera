@@ -1,18 +1,42 @@
 <?php
 /**
- * Общая форма заявки (имя, телефон, интересующая техника, комментарий).
- * Серверная обработка через admin-post.php с nonce-защитой.
- * Honeypot-поле для защиты от спама (скрыто, боты заполняют — заявка отбрасывается).
+ * Общая форма заявки.
+ * Ошибки и введённые значения восстанавливаются по одноразовому transient-токену.
  */
-?>
-<?php
-// Уведомления об отправке (показываются после редиректа с ?mvs_lead=success|error)
-$mvs_lead_status = isset( $_GET["mvs_lead"] ) ? sanitize_text_field( wp_unslash( $_GET["mvs_lead"] ) ) : "";
+$mvs_lead_status = isset( $_GET["mvs_lead"] ) ? sanitize_key( wp_unslash( $_GET["mvs_lead"] ) ) : "";
+$mvs_form_errors = array();
+$mvs_form_values = array(
+	"name"     => "",
+	"phone"    => "",
+	"interest" => "",
+	"comment"  => "",
+);
+
+if ( "error" === $mvs_lead_status && isset( $_GET["mvs_lead_token"] ) ) {
+	$mvs_token = sanitize_text_field( wp_unslash( $_GET["mvs_lead_token"] ) );
+	if ( preg_match( "/^[a-z0-9]{32}$/", $mvs_token ) ) {
+		$mvs_saved_form = get_transient( "mvs_lead_form_" . $mvs_token );
+		if ( is_array( $mvs_saved_form ) ) {
+			$mvs_form_errors = isset( $mvs_saved_form["errors"] ) && is_array( $mvs_saved_form["errors"] ) ? $mvs_saved_form["errors"] : array();
+			$mvs_form_values = isset( $mvs_saved_form["values"] ) && is_array( $mvs_saved_form["values"] ) ? array_merge( $mvs_form_values, $mvs_saved_form["values"] ) : $mvs_form_values;
+			delete_transient( "mvs_lead_form_" . $mvs_token );
+		}
+	}
+}
+
+$mvs_categories = array(
+	"Мопеды",
+	"Дорожные мотоциклы",
+	"Эндуро",
+	"Питбайки",
+	"Скутеры",
+	"Электроскутеры",
+);
 $mvs_lead_message = "";
 if ( "success" === $mvs_lead_status ) {
-	$mvs_lead_message = "<p style='color:#16a34a; font-weight:700; margin:0 0 16px;'>✅ Заявка принята. Мы свяжемся с вами в ближайшее время.</p>";
-} elseif ( "error" === $mvs_lead_status ) {
-	$mvs_lead_message = "<p style='color:#dc2626; font-weight:700; margin:0 0 16px;'>❌ Ошибка при отправке. Попробуйте ещё раз.</p>";
+	$mvs_lead_message = "<p style='color:#16a34a; font-weight:700; margin:0 0 16px;'>Заявка принята. Мы свяжемся с вами в ближайшее время.</p>";
+} elseif ( "error" === $mvs_lead_status && empty( $mvs_form_errors ) ) {
+	$mvs_lead_message = "<p style='color:#dc2626; font-weight:700; margin:0 0 16px;'>Не удалось отправить заявку. Проверьте данные и попробуйте ещё раз.</p>";
 }
 ?>
 <section class="mvs-form-block" style="padding:64px 0; background:#f2f2f2;">
@@ -23,31 +47,47 @@ if ( "success" === $mvs_lead_status ) {
 		</p>
 		<form class="mvs-form" id="mvs-form" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php?action=mvs_submit_lead' ) ); ?>" style="max-width:600px;">
 			<?php wp_nonce_field( "mvs_submit_lead", "mvs_lead_nonce" ); ?>
-			<!-- Honeypot: скрытое поле для защиты от спама. Люди не видят его, боты заполняют. -->
 			<div style="position:absolute; left:-9999px; opacity:0;">
-				<label>Оставьте это поле пустым</label>
-				<input type="text" name="mvs_honeypot" tabindex="-1" autocomplete="off">
+				<label for="mvs-honeypot">Оставьте это поле пустым</label>
+				<input type="text" id="mvs-honeypot" name="mvs_honeypot" tabindex="-1" autocomplete="off">
 			</div>
-			<?php echo $mvs_lead_message; ?>
+			<?php echo $mvs_lead_message; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 			<div style="margin-bottom:16px;">
 				<label for="mvs-name" style="display:block; font-weight:600; margin-bottom:8px;">Имя</label>
-				<input type="text" id="mvs-name" name="name" placeholder="Ваше имя" required
+				<input type="text" id="mvs-name" name="name" placeholder="Ваше имя" required minlength="2" maxlength="50" pattern="[A-Za-zА-Яа-яЁё\s'-]+" value="<?php echo esc_attr( $mvs_form_values["name"] ); ?>"
 					style="width:100%; padding:12px 16px; border:1px solid #e5e7eb; border-radius:8px; font-size:1rem;">
+				<?php if ( ! empty( $mvs_form_errors["name"] ) ) : ?>
+					<p class="mvs-form__error" role="alert"><?php echo esc_html( $mvs_form_errors["name"] ); ?></p>
+				<?php endif; ?>
 			</div>
 			<div style="margin-bottom:16px;">
 				<label for="mvs-phone" style="display:block; font-weight:600; margin-bottom:8px;">Телефон</label>
-				<input type="tel" id="mvs-phone" name="phone" placeholder="+7 (000) 000-00-00" required
+				<input type="tel" id="mvs-phone" name="phone" placeholder="+7 (000) 000-00-00" required pattern="[0-9+()\s.-]{7,25}" value="<?php echo esc_attr( $mvs_form_values["phone"] ); ?>"
 					style="width:100%; padding:12px 16px; border:1px solid #e5e7eb; border-radius:8px; font-size:1rem;">
+				<?php if ( ! empty( $mvs_form_errors["phone"] ) ) : ?>
+					<p class="mvs-form__error" role="alert"><?php echo esc_html( $mvs_form_errors["phone"] ); ?></p>
+				<?php endif; ?>
 			</div>
 			<div style="margin-bottom:16px;">
 				<label for="mvs-interest" style="display:block; font-weight:600; margin-bottom:8px;">Интересующая техника</label>
-				<input type="text" id="mvs-interest" name="interest" placeholder="Например: мопед, эндуро"
+				<select id="mvs-interest" name="interest" required
 					style="width:100%; padding:12px 16px; border:1px solid #e5e7eb; border-radius:8px; font-size:1rem;">
+					<option value="">Выберите категорию</option>
+					<?php foreach ( $mvs_categories as $mvs_category ) : ?>
+						<option value="<?php echo esc_attr( $mvs_category ); ?>" <?php selected( $mvs_form_values["interest"], $mvs_category ); ?>><?php echo esc_html( $mvs_category ); ?></option>
+					<?php endforeach; ?>
+				</select>
+				<?php if ( ! empty( $mvs_form_errors["interest"] ) ) : ?>
+					<p class="mvs-form__error" role="alert"><?php echo esc_html( $mvs_form_errors["interest"] ); ?></p>
+				<?php endif; ?>
 			</div>
 			<div style="margin-bottom:24px;">
 				<label for="mvs-comment" style="display:block; font-weight:600; margin-bottom:8px;">Комментарий</label>
-				<textarea id="mvs-comment" name="comment" rows="4" placeholder="Ваш вопрос или комментарий"
-					style="width:100%; padding:12px 16px; border:1px solid #e5e7eb; border-radius:8px; font-size:1rem; resize:vertical;"></textarea>
+				<textarea id="mvs-comment" name="comment" rows="4" maxlength="1000" placeholder="Ваш вопрос или комментарий"
+					style="width:100%; padding:12px 16px; border:1px solid #e5e7eb; border-radius:8px; font-size:1rem; resize:vertical;"><?php echo esc_textarea( $mvs_form_values["comment"] ); ?></textarea>
+				<?php if ( ! empty( $mvs_form_errors["comment"] ) ) : ?>
+					<p class="mvs-form__error" role="alert"><?php echo esc_html( $mvs_form_errors["comment"] ); ?></p>
+				<?php endif; ?>
 			</div>
 			<button type="submit" class="mvs-btn mvs-btn--primary">Отправить заявку</button>
 		</form>
