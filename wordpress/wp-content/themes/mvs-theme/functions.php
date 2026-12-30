@@ -10,6 +10,8 @@ if ( ! defined( "ABSPATH" ) ) {
 /**
  * Данные подбора техники (кэшируются глобально после загрузки WooCommerce).
  */
+require_once __DIR__ . '/inc/store.php';
+require_once __DIR__ . '/inc/pages.php';
 $mvs_brands  = array();
 $mvs_models  = array();
 $mvs_years   = array();
@@ -17,7 +19,7 @@ $mvs_years   = array();
 function mvs_collect_selector_data() {
 	global $mvs_brands, $mvs_models, $mvs_years;
 
-	$cached = get_transient( "mvs_selector_data" );
+	$cached = get_transient( "mvs_selector_v2" );
 	if ( is_array( $cached ) ) {
 		$mvs_brands = isset( $cached["brands"] ) ? $cached["brands"] : array();
 		$mvs_models = isset( $cached["models"] ) ? $cached["models"] : array();
@@ -28,7 +30,7 @@ function mvs_collect_selector_data() {
 	if ( ! function_exists( "wc_get_products" ) ) {
 		return;
 	}
-	$products = wc_get_products( array( "limit" => -1, "return" => "ids" ) );
+	$products = wc_get_products( array( "limit" => -1, "status" => "publish", "visibility" => "catalog", "return" => "ids" ) );
 	foreach ( $products as $pid ) {
 		$brand  = get_post_meta( $pid, "brand",  true );
 		$model  = get_post_meta( $pid, "model",  true );
@@ -43,19 +45,19 @@ function mvs_collect_selector_data() {
 		}
 	}
 
-	set_transient( "mvs_selector_data", array(
+	set_transient( "mvs_selector_v2", array(
 		"brands" => $mvs_brands,
 		"models" => $mvs_models,
 		"years"  => $mvs_years,
 	), HOUR_IN_SECONDS );
 }
-add_action( "init", "mvs_collect_selector_data" );
+
 
 function mvs_filter_catalog_by_selector( $query ) {
 	if ( is_admin() || ! $query->is_main_query() ) {
 		return;
 	}
-	if ( ! is_post_type_archive( "product" ) && ! is_tax( "product_cat" ) && ! is_tax( "product_tag" ) ) {
+	if ( ! $query->is_post_type_archive( "product" ) && ! $query->is_tax( "product_cat" ) && ! $query->is_tax( "product_tag" ) ) {
 		return;
 	}
 
@@ -75,15 +77,19 @@ function mvs_filter_catalog_by_selector( $query ) {
 			"compare" => "=",
 		);
 	}
-	if ( ! empty( $_GET["year"] ) ) {
+	if ( ! empty( $_GET["mvs_year"] ) ) {
 		$meta_query[] = array(
 			"key"     => "year",
-			"value"   => sanitize_text_field( wp_unslash( $_GET["year"] ) ),
+			"value"   => sanitize_text_field( wp_unslash( $_GET["mvs_year"] ) ),
 			"compare" => "=",
 		);
 	}
 
 	if ( count( $meta_query ) > 1 ) {
+		$existing = $query->get( "meta_query" );
+		if ( $existing ) {
+			$meta_query[] = $existing;
+		}
 		$query->set( "meta_query", $meta_query );
 	}
 }
@@ -96,9 +102,12 @@ function mvs_invalidate_selector_cache( $post_id ) {
 	if ( get_post_type( $post_id ) !== "product" ) {
 		return;
 	}
-	delete_transient( "mvs_selector_data" );
+	delete_transient( "mvs_selector_v2" );
 }
-add_action( "save_post_product", "mvs_invalidate_selector_cache" );
+add_action( "save_post_product", "mvs_invalidate_selector_cache", 99 );
+add_action( "before_delete_post", "mvs_invalidate_selector_cache" );
+add_action( "woocommerce_update_product", "mvs_invalidate_selector_cache" );
+add_action( "woocommerce_new_product", "mvs_invalidate_selector_cache" );
 
 /**
  * Поддержка темы.
@@ -131,17 +140,21 @@ function mvs_theme_enqueue() {
 		"mvs-theme",
 		get_template_directory_uri() . "/style.css",
 		array(),
-		"1.0.0"
+		"1.2.2"
 	);
 
 	wp_enqueue_script(
 		"mvs-selector",
 		get_template_directory_uri() . "/assets/js/selector.js",
-		array( "jquery" ),
-		"1.0.0",
+		array(),
+		"1.2.2",
 		true
 	);
 
+	if ( ! is_front_page() || ! function_exists( 'wc_get_products' ) ) {
+		return;
+	}
+	mvs_collect_selector_data();
 	wp_localize_script(
 		"mvs-selector",
 		"mvsData",
@@ -154,7 +167,7 @@ function mvs_theme_enqueue() {
 }
 add_action( "wp_enqueue_scripts", "mvs_theme_enqueue" );
 
-define( "MVS_THEME_VERSION", "1.0.0" );
+define( "MVS_THEME_VERSION", "1.2.2" );
 
 /* ============================================
    Мета-бокс технических характеристик товара
@@ -185,6 +198,10 @@ add_action( "init", "mvs_register_lead_cpt" );
  * @param array $values Нормализованные значения формы.
  * @return array Массив ошибок по полям.
  */
+function mvs_lead_categories() {
+	return array( 'Мопеды', 'Дорожные мотоциклы', 'Эндуро', 'Питбайки', 'Скутеры', 'Электроскутеры' );
+}
+
 function mvs_validate_lead( $values ) {
 	$errors = array();
 	$name = isset( $values["name"] ) ? trim( $values["name"] ) : "";
@@ -204,19 +221,11 @@ function mvs_validate_lead( $values ) {
 	$phone_length = strlen( $phone_digits );
 	if ( "" === $phone ) {
 		$errors["phone"] = "Укажите телефон.";
-	} elseif ( $phone_length < 7 || $phone_length > 15 ) {
+	} elseif ( $phone_length < 7 || $phone_length > 15 || ! preg_match( "/^[+0-9() .-]+$/", $phone ) ) {
 		$errors["phone"] = "Телефон должен содержать от 7 до 15 цифр.";
 	}
 
-	$allowed_categories = array(
-		"Мопеды",
-		"Дорожные мотоциклы",
-		"Эндуро",
-		"Питбайки",
-		"Скутеры",
-		"Электроскутеры",
-	);
-	if ( ! in_array( $interest, $allowed_categories, true ) ) {
+	if ( empty( $values['product_id'] ) && ! in_array( $interest, mvs_lead_categories(), true ) ) {
 		$errors["interest"] = "Выберите категорию техники из списка.";
 	}
 
@@ -232,16 +241,16 @@ function mvs_validate_lead( $values ) {
  * Серверная обработка формы заявки (хранение в БД).
  */
 function mvs_handle_lead_form() {
-	$referer = wp_get_referer() ? wp_get_referer() : home_url();
+	$referer = remove_query_arg( array( 'mvs_lead', 'mvs_lead_token' ), wp_get_referer() ?: home_url() );
 
 	if ( ! isset( $_POST["mvs_lead_nonce"] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST["mvs_lead_nonce"] ) ), "mvs_submit_lead" ) ) {
-		wp_safe_redirect( add_query_arg( "mvs_lead", "error", $referer ) );
+		wp_safe_redirect( add_query_arg( "mvs_lead", "error", $referer ) . '#mvs-form' );
 		exit;
 	}
 
 	// Honeypot: если скрытое поле заполнено — это бот, отбрасываем заявку молча.
 	if ( isset( $_POST["mvs_honeypot"] ) && "" !== sanitize_text_field( wp_unslash( $_POST["mvs_honeypot"] ) ) ) {
-		wp_safe_redirect( add_query_arg( "mvs_lead", "success", $referer ) );
+		wp_safe_redirect( add_query_arg( "mvs_lead", "success", $referer ) . '#mvs-form' );
 		exit;
 	}
 
@@ -250,11 +259,13 @@ function mvs_handle_lead_form() {
 	$key  = "mvs_lead_rate_" . md5( $ip );
 	$last = (int) get_transient( $key );
 	$now  = time();
-	if ( $last && ( $now - $last ) < 60 ) {
-		wp_safe_redirect( add_query_arg( "mvs_lead", "error", $referer ) );
+	$attempt_key = $key . '_attempts';
+	$attempts = (int) get_transient( $attempt_key );
+	if ( $attempts >= 12 ) {
+		wp_safe_redirect( add_query_arg( 'mvs_lead', 'busy', $referer ) . '#mvs-form' );
 		exit;
 	}
-	set_transient( $key, $now, 60 * 5 );
+	set_transient( $attempt_key, $attempts + 1, MINUTE_IN_SECONDS );
 
 	$name     = isset( $_POST["name"] ) && is_string( $_POST["name"] ) ? sanitize_text_field( wp_unslash( $_POST["name"] ) ) : "";
 	$phone    = isset( $_POST["phone"] ) && is_string( $_POST["phone"] ) ? sanitize_text_field( wp_unslash( $_POST["phone"] ) ) : "";
@@ -267,7 +278,32 @@ function mvs_handle_lead_form() {
 		"interest" => $interest,
 		"comment"  => $comment,
 	);
+	$product_id = filter_var( $_POST['product_id'] ?? 0, FILTER_VALIDATE_INT, array( 'options' => array( 'min_range' => 1 ) ) );
+	$product = $product_id && function_exists( 'wc_get_product' ) ? wc_get_product( $product_id ) : false;
+	$product_url = '';
+	if ( $product && 'publish' === $product->get_status() ) {
+		$values['product_id'] = $product_id;
+		$interest = $values['interest'] = $product->get_name();
+		$product_url = $product->get_permalink();
+	}
 	$errors = mvs_validate_lead( $values );
+	$variation_id = (int)($_POST['variation_id'] ?? 0);
+	if ($variation_id || ($product && method_exists($product,'is_type') && $product->is_type('variable'))) {
+		$v = $variation_id && $product ? wc_get_product($variation_id) : false;
+		if (!$v || !$v->is_type('variation') || $v->get_parent_id() !== $product_id || $v->get_status() !== 'publish') {
+			$errors['form']='Выберите доступную расцветку в карточке товара.';
+		} else {
+			$interest .= ' — ' . mvs_variant_label($v);
+			$values['variation_id']=$variation_id;
+			$product_url=$v->get_permalink();
+		}
+	}
+	if ( isset( $_POST['product_id'] ) && ! $product_url ) {
+		$errors['form'] = 'Товар недоступен. Обновите страницу или свяжитесь с магазином по телефону.';
+	}
+	if ( $last && $now - $last < MINUTE_IN_SECONDS ) {
+		$errors['form'] = 'Заявка уже принята. Для новой заявки подождите минуту.';
+	}
 
 	if ( ! empty( $errors ) ) {
 		$token = strtolower( wp_generate_password( 32, false, false ) );
@@ -286,25 +322,31 @@ function mvs_handle_lead_form() {
 			),
 			$referer
 		);
-		wp_safe_redirect( $redirect_url );
+		wp_safe_redirect( $redirect_url . '#mvs-form' );
 		exit;
 	}
 
 	$lead_id = wp_insert_post( array(
 		"post_type"    => "mvs_lead",
 		"post_title"   => $name . " — " . $phone,
-		"post_content" => "Имя: " . $name . "\nТелефон: " . $phone . "\nИнтерес: " . $interest . "\nКомментарий: " . $comment,
+		"post_content" => "Имя: " . $name . "\nТелефон: " . $phone . "\nИнтерес: " . $interest . ( $product_url ? "\nТовар #" . $product_id . " " . $product_url : "" ) . "\nКомментарий: " . $comment,
 		"post_status"  => "publish",
 	) );
 
 	if ( $lead_id && ! is_wp_error( $lead_id ) ) {
+		set_transient( $key, time(), MINUTE_IN_SECONDS );
+		if ( $product_url ) {
+			if ($variation_id) update_post_meta($lead_id,'mvs_variation_id',$variation_id);
+			update_post_meta( $lead_id, 'mvs_lead_product_id', $product_id );
+			update_post_meta( $lead_id, 'mvs_lead_product_url', $product_url );
+		}
 		update_post_meta( $lead_id, "mvs_lead_name", $name );
 		update_post_meta( $lead_id, "mvs_lead_phone", $phone );
 		update_post_meta( $lead_id, "mvs_lead_interest", $interest );
 		update_post_meta( $lead_id, "mvs_lead_comment", $comment );
-		wp_safe_redirect( add_query_arg( "mvs_lead", "success", $referer ) );
+		wp_safe_redirect( add_query_arg( "mvs_lead", "success", $referer ) . '#mvs-form' );
 	} else {
-		wp_safe_redirect( add_query_arg( "mvs_lead", "error", $referer ) );
+		wp_safe_redirect( add_query_arg( "mvs_lead", "error", $referer ) . '#mvs-form' );
 	}
 	exit;
 }
@@ -545,3 +587,9 @@ function mvs_admin_meta_box_script() {
 	<?php
 }
 add_action( "admin_footer", "mvs_admin_meta_box_script" );
+
+require_once __DIR__ . '/inc/showroom.php';
+
+add_action('wp_enqueue_scripts', function () {
+    wp_enqueue_script('mvs-dropdowns', get_template_directory_uri() . '/assets/js/dropdowns.js', ['mvs-showroom'], MVS_THEME_VERSION, true);
+});

@@ -1,34 +1,41 @@
 <?php
-/**
- * Секция категорий мототехники (шесть утверждённых категорий).
- */
+$tiles = [];
+if ( function_exists('wc_get_products') && taxonomy_exists('product_cat') ) {
+    $terms = get_terms(['taxonomy'=>'product_cat','parent'=>0,'hide_empty'=>true]);
+    foreach (is_wp_error($terms) ? [] : $terms as $term) {
+        $url = get_term_link($term);
+        if (is_wp_error($url)) continue;
+        $found = wc_get_products([
+            'status'=>'publish','category'=>[$term->slug],'visibility'=>'catalog',
+            'limit'=>-1,
+        ]);
+        $sample = null;
+        $photo = '';
+        foreach ($found as $candidate) {
+            if (!$candidate->is_visible() || !$candidate->is_in_stock()) continue;
+            $sample = $candidate;
+            $photo = wp_get_attachment_image($sample->get_image_id(),'woocommerce_thumbnail');
+            if ($photo) break;
+        }
+        if ($sample) $tiles[] = [$term->name,$url,$photo,$sample->get_name()];
+    }
+}
 ?>
-<section class="mvs-categories">
-	<div class="container">
-		<h2 class="mvs-categories__title">Категории</h2>
-		<p class="mvs-categories__desc">Выберите категорию, чтобы увидеть товары.</p>
-		<div class="mvs-grid" id="mvs-categories-grid">
-			<?php
-			$cats = array(
-				array( "slug" => "moped",    "name" => "Мопеды" ),
-				array( "slug" => "road",     "name" => "Дорожные мотоциклы" ),
-				array( "slug" => "enduro",   "name" => "Эндуро" ),
-				array( "slug" => "pitbike",  "name" => "Питбайки" ),
-				array( "slug" => "scooter",  "name" => "Скутеры" ),
-				array( "slug" => "electric", "name" => "Электроскутеры" ),
-			);
-			foreach ( $cats as $cat ) {
-				$url = home_url( "/shop/?product_cat=" . $cat["slug"] );
-				echo "<a href=\"" . esc_url( $url ) . "\" class=\"mvs-card\">";
-				echo "<div class=\"mvs-card__img\">
-					<svg width=\"48\" height=\"48\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#9ca3af\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"display:block;margin:0 auto;\"><path d=\"M5 5h10L19 15H5z\"/><circle cx=\"7\" cy=\"15\" r=\"2\"/><circle cx=\"17\" cy=\"15\" r=\"2\"/></svg>
-				</div>";
-				echo "<div class=\"mvs-card__body\">";
-				echo "<h3 class=\"mvs-card__title\">" . esc_html( $cat["name"] ) . "</h3>";
-				echo "<p class=\"mvs-card__meta\">Категория</p>";
-				echo "</div></a>";
-			}
-			?>
-		</div>
-	</div>
+<section id="types" class="container collection">
+ <div class="line"><h2>Выберите технику</h2>
+ <?php if (function_exists('wc_get_products')) : ?><a href="<?php echo esc_url(mvs_shop_url()); ?>">Весь каталог ↗</a><?php endif; ?></div>
+ <?php if (!$tiles) : ?>
+ <p>Каталог пополняется. Узнать о моделях можно по телефону <?php mvs_phone_link(); ?></p>
+ <?php else : ?>
+ <div class="types">
+ <?php foreach ($tiles as [$name,$url,$photo,$model]) : ?>
+ <a href="<?php echo esc_url($url); ?>">
+   <b><?php echo esc_html($name); ?></b>
+   <?php echo wp_kses_post($photo); ?>
+   <small><?php echo esc_html($model); ?></small>
+   <span>Смотреть категорию ↗</span>
+ </a>
+ <?php endforeach; ?>
+ </div>
+ <?php endif; ?>
 </section>

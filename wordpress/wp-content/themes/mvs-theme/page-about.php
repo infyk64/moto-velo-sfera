@@ -19,19 +19,16 @@ get_header(); ?>
 			<section class="mvs-about-info" style="margin-top:48px;">
 				<div class="mvs-grid" style="grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap:32px;">
 					<div class="mvs-card" style="text-align:center;">
-						<div style="background:#f2f2f2; border-radius:12px; width:48px; height:48px; margin:0 auto 16px;"></div>
 						<h3 style="margin:0 0 8px;">Каталог мототехники</h3>
 						<p style="color:#6b7280; margin:0;">Мопеды, дорожные мотоциклы, эндуро, питбайки, скутеры, электроскутеры.</p>
 					</div>
 					<div class="mvs-card" style="text-align:center;">
-						<div style="background:#f2f2f2; border-radius:12px; width:48px; height:48px; margin:0 auto 16px;"></div>
 						<h3 style="margin:0 0 8px;">Заявки покупателей</h3>
 						<p style="color:#6b7280; margin:0;">Оставьте заявку — мы подберем подходящую технику.</p>
 					</div>
 					<div class="mvs-card" style="text-align:center;">
-						<div style="background:#f2f2f2; border-radius:12px; width:48px; height:48px; margin:0 auto 16px;"></div>
 						<h3 style="margin:0 0 8px;">Консультации</h3>
-						<p style="color:#6b7280; margin:0;">Поможем с выбором марк, модели и года выпуска.</p>
+						<p style="color:#6b7280; margin:0;">Поможем с выбором марки, модели и года выпуска.</p>
 					</div>
 				</div>
 			</section>

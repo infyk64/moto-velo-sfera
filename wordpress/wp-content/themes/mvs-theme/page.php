@@ -9,11 +9,7 @@ get_header(); ?>
 	if ( have_posts() ) :
 		while ( have_posts() ) :
 			the_post();
-			if ( is_shop() || "shop" === get_post_field( "post_name", get_the_ID() ) ) {
-				get_template_part( "template-parts/catalog" );
-			} else {
-				the_content();
-			}
+			the_content();
 		endwhile;
 	else :
 		echo "<p>Нет контента.</p>";

@@ -1,39 +1,25 @@
 <?php
-/**
- * Блок функционального подбора техники.
- * Логика: марка -> фильтрация моделей -> модель -> год -> переход в каталог.
- * Данные берутся из WooCommerce (мета-поля brand/model/year), когда они появятся.
- */
+global $mvs_brands;
+if ( ! function_exists( 'wc_get_products' ) || empty( $mvs_brands ) ) {
+	return;
+}
 ?>
 <section class="mvs-selector-block">
 	<div class="container">
 		<h2 class="mvs-selector__title">Подбор техники</h2>
 		<p class="mvs-selector__desc">
 			Выберите марку, модель и год — мы покажем подходящие товары в каталоге.
-			Данные будут подтянуты из WooCommerce (мета-поля brand/model/year).
 		</p>
-		<form class="mvs-selector-form" id="mvs-selector-form" method="get" action="<?php echo esc_url( home_url( "/shop/" ) ); ?>">
+		<form class="mvs-selector-form" id="mvs-selector-form" method="get" action="<?php echo esc_url( mvs_shop_url() ); ?>">
+			<?php echo wc_query_string_form_fields( mvs_shop_url(), array(), '', true ); ?>
 			<div class="mvs-selector" style="margin-bottom:24px;">
 				<div>
 					<label for="brand">Марка</label>
 					<select id="brand" name="brand" data-mvs-brand>
 						<option value="">Выберите марку</option>
-						<?php
-						// Марки формируются из реальных товаров (meta brand), если они есть.
-						$brands = array();
-						$products = wc_get_products( array( "limit" => -1, "return" => "ids" ) );
-						foreach ( $products as $pid ) {
-							$brand = get_post_meta( $pid, "brand", true );
-							if ( $brand ) { $brands[ $brand ] = $brand; }
-						}
-						if ( empty( $brands ) ) {
-							echo "<option value=\"\">Данные товаров пока не загружены</option>";
-						} else {
-							foreach ( $brands as $b ) {
-								echo "<option value=\"" . esc_attr( $b ) . "\">" . esc_html( $b ) . "</option>";
-							}
-						}
-						?>
+						<?php foreach ( $mvs_brands as $brand ) : ?>
+							<option value="<?php echo esc_attr( $brand ); ?>"><?php echo esc_html( $brand ); ?></option>
+						<?php endforeach; ?>
 					</select>
 				</div>
 				<div>
@@ -44,7 +30,7 @@
 				</div>
 				<div>
 					<label for="year">Год выпуска</label>
-					<select id="year" name="year" data-mvs-year disabled>
+					<select id="year" name="mvs_year" data-mvs-year disabled>
 						<option value="">Сначала выберите модель</option>
 					</select>
 				</div>

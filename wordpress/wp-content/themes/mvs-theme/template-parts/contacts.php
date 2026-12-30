@@ -1,26 +1,14 @@
-<?php
-/**
- * Секция контактов (две колонки: слева данные, справа карта-заглушка).
- */
-?>
-<section class="mvs-contacts">
+<section id="mvs-contacts" class="mvs-contacts">
 	<div class="container">
-		<h2 style="margin-top:0;">Контакты</h2>
+		<h2><?php echo is_front_page() ? 'Контакты' : 'Как нас найти'; ?></h2>
 		<div class="mvs-contacts__grid">
-			<div>
-				<h3>Связаться с нами</h3>
-				<p>
-					Адрес: ул. Татищева, 43Б, 1 этаж, Ленинский район, Астрахань, 414056<br>
-					Часы работы: пн–сб, 09:00–17:00<br>
-					Воскресенье: выходной<br>
-					Телефоны:<br>
-					<a href="tel:+78512701500">+7 (8512) 70‒15‒00</a><br>
-					<a href="tel:+79029551500">+7‒902‒955‒15‒00</a>
-				</p>
-			</div>
-			<div class="mvs-contacts__map">
-				<p>Карта (заглушка)</p>
-			</div>
+			<div><?php get_template_part( 'template-parts/store-details' ); ?></div>
+			<?php if ( mvs_store_value( 'address' ) ) : ?>
+				<div class="mvs-contacts__map">
+					<iframe loading="lazy" title="Магазин на Яндекс Картах" src="<?php echo esc_url( 'https://yandex.ru/map-widget/v1/?z=17&text=' . rawurlencode(mvs_store_value('address')) ); ?>"></iframe>
+					<a class="mvs-btn mvs-btn--primary" href="<?php echo esc_url( 'https://yandex.ru/maps/?text=' . rawurlencode( mvs_store_value( 'address' ) ) ); ?>">Открыть в Яндекс Картах</a>
+				</div>
+			<?php endif; ?>
 		</div>
 	</div>
 </section>

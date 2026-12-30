@@ -61,7 +61,7 @@
       var model = modelSelect.value;
       var year = yearSelect.value;
       if (!brand && !model && !year) {
-        e.preventDefault();
+        e.preventDefault(); brandSelect.focus();
         return;
       }
     });
@@ -90,7 +90,7 @@
     }
   }
 
-  setOpen(false);
+  mobileNav.querySelector('.dismiss')?.addEventListener('click',()=>setOpen(false));
 
   toggle.addEventListener('click', function(){
     var isOpen = mobileNav.classList.contains('open');
@@ -148,7 +148,7 @@
     var mainLink = mainImg.closest('a');
     if (mainLink) {
       mainLink.addEventListener('click', function(e){
-        e.preventDefault();
+        e.preventDefault(); brandSelect.focus();
         if (lightbox && lightboxImg) {
           var activeThumb = document.querySelector('.mvs-single-product__gallery__thumbnail.mvs-active');
           var fullUrl = activeThumb ? activeThumb.querySelector('img').getAttribute('data-full') : mainLink.href;
@@ -217,27 +217,4 @@
       }
     }, {passive: true});
   }
-})();
-
-// Автоподстановка товара в форму заявки
-(function(){
-  var buttons = document.querySelectorAll('a[data-mvs-product]');
-  var interestField = document.getElementById('mvs-interest');
-  var formSection = document.getElementById('mvs-form') ? document.getElementById('mvs-form').closest('.mvs-form-block') : null;
-
-  if (!buttons.length || !interestField) return;
-
-  buttons.forEach(function(btn){
-    btn.addEventListener('click', function(e){
-      e.preventDefault();
-      var productName = this.getAttribute('data-mvs-product');
-      if (productName) {
-        interestField.value = productName;
-      }
-      // Прокрутка к форме, если она есть на странице
-      if (formSection) {
-        formSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
-    });
-  });
 })();

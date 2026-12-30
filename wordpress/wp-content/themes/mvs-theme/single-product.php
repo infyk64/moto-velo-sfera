@@ -1,4 +1,5 @@
 <?php
+if ( ! function_exists( 'wc_get_products' ) ) { return; }
 /**
  * Шаблон страницы товара (WooCommerce).
  * Гарантирует доступность $product и выводит 404, если товара нет.

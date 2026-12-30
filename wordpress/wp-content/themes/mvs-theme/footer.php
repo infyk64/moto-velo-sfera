@@ -12,17 +12,17 @@
 			</div>
 			<div>
 				<h3>Контакты</h3>
-				<p>Адрес: г. Москва, ул. Примерная, д. 1<br>
-				Телефон: +7 (000) 000-00-00<br>
-				Email: info@example.com</p>
+				<?php get_template_part( 'template-parts/store-details' ); ?>
 			</div>
 			<div>
 				<h3>Навигация</h3>
 				<p>
 					<a href="<?php echo esc_url( home_url( "/" ) ); ?>">Главная</a><br>
-					<a href="<?php echo esc_url( home_url( "/shop/" ) ); ?>">Каталог</a><br>
-					<a href="<?php echo esc_url( home_url( "/about/" ) ); ?>">О магазине</a><br>
-					<a href="<?php echo esc_url( home_url( "/contacts/" ) ); ?>">Контакты</a>
+					<?php if ( function_exists( 'wc_get_products' ) ) : ?>
+					<a href="<?php echo esc_url( mvs_shop_url() ); ?>">Каталог</a><br>
+					<?php endif; ?>
+					<a href="<?php echo esc_url( mvs_info_url( 'about' ) ); ?>">О магазине</a><br>
+					<a href="<?php echo esc_url( mvs_info_url( 'contacts' ) ); ?>">Контакты</a>
 				</p>
 			</div>
 		</div>
